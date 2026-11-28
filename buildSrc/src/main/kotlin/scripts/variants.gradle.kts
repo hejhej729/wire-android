@@ -37,12 +37,13 @@ fun NamedDomainObjectContainer<ApplicationProductFlavor>.createAppFlavour(
     flavour: ProductFlavors
 ) {
     create(flavour.buildName) {
+        val idSuffix = System.getenv("BROADCAST_APP_ID_SUFFIX").orEmpty()
         dimension = flavour.dimensions
-        applicationId = flavorApplicationId
+        applicationId = flavorApplicationId + idSuffix
         versionNameSuffix = flavour.versionNameSuffix
-        resValue("string", "app_name", flavour.appName)
-        manifestPlaceholders["sharedUserId"] = sharedUserId
-        manifestPlaceholders["appAuthRedirectScheme"] = flavorApplicationId
+        resValue("string", "app_name", System.getenv("BROADCAST_APP_NAME") ?: flavour.appName)
+        manifestPlaceholders["sharedUserId"] = if (sharedUserId.isBlank()) sharedUserId else sharedUserId + idSuffix
+        manifestPlaceholders["appAuthRedirectScheme"] = flavorApplicationId + idSuffix
     }
 }
 
