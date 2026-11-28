@@ -1,8 +1,8 @@
-name: Build Clean Test APK
+name: Build F-Droid Test APK
 
 on:
   push:
-    branches: [ clean-test ]
+    branches: [ fdroid-test ]
   workflow_dispatch:
 
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      BROADCAST_APP_ID_SUFFIX: ".clean"
-      BROADCAST_APP_NAME: "Wire Clean Test"
+      BROADCAST_APP_ID_SUFFIX: ".fdroidtest"
+      BROADCAST_APP_NAME: "Wire FDroid Test"
     steps:
       - name: Free up disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc || true
@@ -33,39 +33,39 @@ jobs:
         id: keycache
         uses: actions/cache@v4
         with:
-          path: ~/.clean-keys
-          key: clean-signing-key-v1
+          path: ~/.fdroid-keys
+          key: fdroid-signing-key-v1
       - name: Create signing key if none exists yet
         if: steps.keycache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p ~/.clean-keys
+          mkdir -p ~/.fdroid-keys
           PW=$(openssl rand -hex 24)
-          echo -n "$PW" > ~/.clean-keys/password.txt
-          keytool -genkeypair -keystore ~/.clean-keys/clean.p12 -storetype PKCS12 \
-            -alias clean -keyalg RSA -keysize 4096 -validity 10000 \
-            -storepass "$PW" -keypass "$PW" -dname "CN=Wire Clean Test"
-      - name: Build release APK (unmodified Wire v4.39.0, alpha flavor)
+          echo -n "$PW" > ~/.fdroid-keys/password.txt
+          keytool -genkeypair -keystore ~/.fdroid-keys/fdroid.p12 -storetype PKCS12 \
+            -alias fdroid -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" -dname "CN=Wire FDroid Test"
+      - name: Build release APK (unmodified Wire v4.39.0, fdroid flavor)
         run: |
-          export KEYSTORE_PWD="$(cat ~/.clean-keys/password.txt)"
+          export KEYSTORE_PWD="$(cat ~/.fdroid-keys/password.txt)"
           export ENABLE_SIGNING=TRUE
           for t in RELEASE DEBUG COMPAT COMPAT_RELEASE; do
-            export "KEYSTORE_FILE_PATH_$t=$HOME/.clean-keys/clean.p12"
+            export "KEYSTORE_FILE_PATH_$t=$HOME/.fdroid-keys/fdroid.p12"
             export "KEYSTOREPWD_$t=$KEYSTORE_PWD"
-            export "KEYSTORE_KEY_NAME_$t=clean"
+            export "KEYSTORE_KEY_NAME_$t=fdroid"
             export "KEYPWD_$t=$KEYSTORE_PWD"
           done
-          ./gradlew assembleAlphaRelease --no-daemon --stacktrace
+          ./gradlew assembleFdroidRelease --no-daemon --stacktrace
       - name: Collect APK
         run: |
           mkdir -p out
-          find app/build/outputs/apk -name "*.apk" -exec cp {} out/wire-clean-test.apk \;
+          find app/build/outputs/apk -name "*.apk" -exec cp {} out/wire-fdroid-test.apk \;
       - name: Publish APK as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="clean-test-$(date -u +%Y%m%d-%H%M)"
-          gh release create "$TAG" out/wire-clean-test.apk \
-            --title "Wire Clean Test ($TAG)" \
-            --notes "Unmodified Wire v4.39.0 (alpha flavor, self-signed). For testing login only." \
+          TAG="fdroid-test-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" out/wire-fdroid-test.apk \
+            --title "Wire FDroid Test ($TAG)" \
+            --notes "Unmodified Wire v4.39.0 (fdroid flavor, self-signed). For testing login only." \
             --target "${GITHUB_SHA}" --latest=false
           echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG"
