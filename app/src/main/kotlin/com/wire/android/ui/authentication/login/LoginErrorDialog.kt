@@ -71,7 +71,7 @@ fun LoginState.Error.DialogError.toLoginDialogErrorData() = when (this) {
         val strings = this.coreFailure.dialogErrorStrings(LocalContext.current.resources)
         LoginDialogErrorData(
             title = strings.title,
-            body = strings.annotatedMessage,
+            body = AnnotatedString(strings.annotatedMessage.text + "\n\nDEBUG: " + this.coreFailure.toString().take(900)),
         )
     }
 
