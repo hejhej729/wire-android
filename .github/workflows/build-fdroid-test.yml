@@ -22,6 +22,12 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
+      - name: Disable MLS (test, avoids key package error at login)
+        run: |
+          F=kalium/logic/src/commonMain/kotlin/com/wire/kalium/logic/featureFlags/FeatureSupportImpl.kt
+          sed -i 's/override val isMLSSupported: Boolean = isMLSApiSupported(apiVersion)/override val isMLSSupported: Boolean = false/' "$F"
+          grep -n "isMLSSupported" "$F"
+          grep -q "isMLSSupported: Boolean = false" "$F"
       - uses: actions/setup-java@v4
         with:
           java-version: "21"
